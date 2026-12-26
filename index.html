@@ -139,7 +139,7 @@
 <body>
     <div class="wrap">
         <h1 class="title">Markdown + LaTeX → HTML 片段生成器</h1>
-        <p class="subtitle">支持 YZOJ 折叠框（含嵌套）、居中/居右排版、引言、Bilibili 视频、cute-table，公式输出 \(...\) / \[...\]，无 HTML 外壳。</p>
+        <p class="subtitle">支持 YZOJ 折叠框（任意层嵌套）、居中/居右排版、引言、Bilibili 视频、cute-table，公式输出 \(...\) / \[...\]，无 HTML 外壳。</p>
 
         <div class="section">
             <div class="section-label">
@@ -162,8 +162,8 @@
         </div>
 
         <div class="tip">
-            折叠框输出 <code>&lt;details class="yzoj-fold yzoj-fold-*"&gt;</code>，支持 <code>:::::warning[父]</code> 套
-            <code>::::success[子]</code> 的嵌套；居中/居右输出 <code>&lt;div class="yzoj-align-*"&gt;</code>，引言输出
+            折叠框输出 <code>&lt;details class="yzoj-fold yzoj-fold-*"&gt;</code>，支持任意层嵌套（如 <code>:::::warning[父]</code> 套
+            <code>::::success[子]</code> 套 <code>:::info[孙]</code>）；居中/居右输出 <code>&lt;div class="yzoj-align-*"&gt;</code>，引言输出
             <code>&lt;blockquote class="yzoj-epigraph"&gt;</code>，Bilibili 视频输出 <code>&lt;iframe&gt;</code>。
         </div>
     </div>
@@ -248,68 +248,74 @@
                 return result;
             }
 
-            // ---------- 4. 折叠框（支持嵌套，从最内层向外解析） ----------
+            // ---------- 4. 折叠框（栈式解析，任意层嵌套） ----------
             function protectContainers(text) {
-                let guard = 0;
-                while (guard++ < 200) {
-                    const openRe = /^(:{3,})(info|success|warning|error)(?:\[([^\]]*)\])?(\{(?:open|close)\})?\s*$/gm;
-                    let best = null;
-                    let m;
-                    while ((m = openRe.exec(text)) !== null) {
-                        const colonCount = m[1].length;
-                        if (!best || colonCount > best.colonCount) {
-                            best = {
-                                colonCount,
-                                type: m[2],
-                                title: m[3] || '',
-                                open: m[4] === '{open}',
-                                start: m.index,
-                                headEnd: m.index + m[0].length
-                            };
-                        }
-                    }
-                    if (!best) break;
+                const lines = text.split('\n');
+                const out = [];
+                const stack = [];
 
-                    const rest = text.slice(best.headEnd);
-                    const lines = rest.split('\n');
-                    let offset = 0;
-                    let contentEnd = -1;
-                    let closeLen = 0;
-                    for (let i = 0; i < lines.length; i++) {
-                        const line = lines[i];
-                        const cm2 = line.match(/^(:{3,})\s*$/);
-                        if (cm2 && cm2[1].length === best.colonCount) {
-                            contentEnd = offset;
-                            closeLen = line.length;
-                            break;
-                        }
-                        offset += line.length + 1;
-                    }
+                const openRe = /^(:{3,})(info|success|warning|error)(?:\[([^\]]*)\])?(\{(?:open|close)\})?\s*$/;
+                const closeRe = /^(:{3,})\s*$/;
 
-                    if (contentEnd === -1) {
-                        // 无闭合，降级为普通文本，避免死循环
-                        const head = text.slice(best.start, best.headEnd);
-                        const disabled = head.replace(/:(info|success|warning|error)/, ':$1_DISABLED');
-                        text = text.slice(0, best.start) + disabled + text.slice(best.headEnd);
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i];
+                    const openM = openRe.exec(line);
+                    const closeM = closeRe.exec(line);
+
+                    if (openM) {
+                        stack.push({
+                            colonCount: openM[1].length,
+                            type: openM[2],
+                            title: openM[3] || '',
+                            open: openM[4] === '{open}',
+                            contentLines: []
+                        });
                         continue;
                     }
 
-                    let content = rest.slice(0, contentEnd);
-                    if (content.endsWith('\n')) content = content.slice(0, -1);
+                    if (closeM) {
+                        let idx = -1;
+                        for (let k = stack.length - 1; k >= 0; k--) {
+                            if (stack[k].colonCount <= closeM[1].length) {
+                                idx = k;
+                                break;
+                            }
+                        }
+                        if (idx === -1) {
+                            if (stack.length > 0) stack[stack.length - 1].contentLines.push(line);
+                            else out.push(line);
+                            continue;
+                        }
+                        const c = stack.splice(idx, 1)[0];
+                        const cidx = containers.length;
+                        containers.push({
+                            type: c.type,
+                            title: c.title,
+                            content: c.contentLines.join('\n'),
+                            open: c.open
+                        });
+                        const placeholder = 'CONTAINERBLOCK' + cidx + 'END';
+                        if (stack.length > 0) stack[stack.length - 1].contentLines.push(placeholder);
+                        else out.push(placeholder);
+                        continue;
+                    }
 
-                    const idx = containers.length;
-                    containers.push({
-                        type: best.type,
-                        title: best.title,
-                        content: content,
-                        open: best.open
-                    });
-
-                    const placeholder = 'CONTAINERBLOCK' + idx + 'END';
-                    text = text.slice(0, best.start) + placeholder +
-                        rest.slice(contentEnd + closeLen);
+                    if (stack.length > 0) stack[stack.length - 1].contentLines.push(line);
+                    else out.push(line);
                 }
-                return text;
+
+                // 未闭合容器按原始文本回填，不丢内容
+                while (stack.length > 0) {
+                    const c = stack.pop();
+                    const head = ':'.repeat(c.colonCount) + c.type +
+                        (c.title ? '[' + c.title + ']' : '') +
+                        (c.open ? '{open}' : '');
+                    const textBlock = head + '\n' + c.contentLines.join('\n');
+                    if (stack.length > 0) stack[stack.length - 1].contentLines.push(textBlock);
+                    else out.push(textBlock);
+                }
+
+                return out.join('\n');
             }
 
             // ---------- 5. cute-table ----------
@@ -449,43 +455,53 @@
             function restoreContainers(html) {
                 // 去掉 marked 给占位符套上的 <p> 外壳
                 html = html.replace(/<p>\s*(CONTAINERBLOCK\d+END)\s*<\/p>/g, '$1');
-                return html.replace(/CONTAINERBLOCK(\d+)END/g, function (m, idx) {
-                    const c = containers[parseInt(idx, 10)];
 
-                    // 标题：保护公式 → 转义 → 还原公式
-                    const titleSavedLen = formulas.length;
-                    let title = protectFormulas(c.title);
-                    title = escapeFormula(title);
-                    for (let i = titleSavedLen; i < formulas.length; i++) {
-                        const f = formulas[i];
-                        const delim = f.display ? '\\[' + escapeFormula(f.tex) + '\\]' : '\\(' + escapeFormula(f.tex) + '\\)';
-                        title = title.replace(new RegExp('FORMULABLOCK' + i + 'END', 'g'), delim);
-                        title = title.replace(new RegExp('FORMULAINLINE' + i + 'END', 'g'), delim);
-                    }
+                // 递归展开，直到没有 CONTAINERBLOCK 占位符
+                let guard = 0;
+                while (/CONTAINERBLOCK\d+END/.test(html) && guard++ < 500) {
+                    html = html.replace(/CONTAINERBLOCK(\d+)END/g, function (m, idx) {
+                        const c = containers[parseInt(idx, 10)];
+                        if (!c) return m;
 
-                    // 内容：保护公式 → marked → 还原公式 → 递归还原嵌套容器
-                    const contentSavedLen = formulas.length;
-                    let inner = protectFormulas(c.content);
-                    inner = marked.parse(inner);
-                    for (let i = contentSavedLen; i < formulas.length; i++) {
-                        const f = formulas[i];
-                        const delim = f.display ? '\\[' + escapeFormula(f.tex) + '\\]' : '\\(' + escapeFormula(f.tex) + '\\)';
-                        inner = inner.replace(new RegExp('FORMULABLOCK' + i + 'END', 'g'), delim);
-                        inner = inner.replace(new RegExp('FORMULAINLINE' + i + 'END', 'g'), delim);
-                    }
-                    inner = restoreContainers(inner);
+                        // 标题：保护公式 → 转义 → 还原公式
+                        const titleSavedLen = formulas.length;
+                        let title = protectFormulas(c.title);
+                        title = escapeFormula(title);
+                        for (let i = titleSavedLen; i < formulas.length; i++) {
+                            const f = formulas[i];
+                            const delim = f.display
+                                ? '\\[' + escapeFormula(f.tex) + '\\]'
+                                : '\\(' + escapeFormula(f.tex) + '\\)';
+                            title = title.replace(new RegExp('FORMULABLOCK' + i + 'END', 'g'), delim);
+                            title = title.replace(new RegExp('FORMULAINLINE' + i + 'END', 'g'), delim);
+                        }
 
-                    const openAttr = c.open ? ' open' : '';
-                    const titleHtml = c.title
-                        ? '<summary class="yzoj-fold-summary">' + title + '</summary>'
-                        : '<summary class="yzoj-fold-summary">' + c.type + '</summary>';
+                        // 内容：保护公式 → marked → 还原公式
+                        const contentSavedLen = formulas.length;
+                        let inner = protectFormulas(c.content);
+                        inner = marked.parse(inner);
+                        for (let i = contentSavedLen; i < formulas.length; i++) {
+                            const f = formulas[i];
+                            const delim = f.display
+                                ? '\\[' + escapeFormula(f.tex) + '\\]'
+                                : '\\(' + escapeFormula(f.tex) + '\\)';
+                            inner = inner.replace(new RegExp('FORMULABLOCK' + i + 'END', 'g'), delim);
+                            inner = inner.replace(new RegExp('FORMULAINLINE' + i + 'END', 'g'), delim);
+                        }
 
-                    return '<details' + openAttr +
-                        ' class="yzoj-fold yzoj-fold-' + c.type + '">' +
-                        titleHtml +
-                        '<div class="yzoj-fold-content">' + inner + '</div>' +
-                        '</details>';
-                });
+                        const openAttr = c.open ? ' open' : '';
+                        const titleHtml = c.title
+                            ? '<summary class="yzoj-fold-summary">' + title + '</summary>'
+                            : '<summary class="yzoj-fold-summary">' + c.type + '</summary>';
+
+                        return '<details' + openAttr +
+                            ' class="yzoj-fold yzoj-fold-' + c.type + '">' +
+                            titleHtml +
+                            '<div class="yzoj-fold-content">' + inner + '</div>' +
+                            '</details>';
+                    });
+                }
+                return html;
             }
 
             function restoreCuteTables(html) {
