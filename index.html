@@ -116,9 +116,15 @@
                 return text;
             }
             function restoreCode(html) {
-                return html.replace(/CODESPAN(\d+)END/g, function (m, idx) {
-                    return codeSpans[parseInt(idx, 10)] || '';
-                });
+                let prev;
+                let guard = 0;
+                do {
+                    prev = html;
+                    html = html.replace(/CODESPAN(\d+)END/g, function (m, idx) {
+                        return codeSpans[parseInt(idx, 10)] || '';
+                    });
+                } while (html !== prev && guard++ < 50);
+                return html;
             }
 
             // ---------- 1. Bilibili 视频：![](bilibili:xxx) ----------
@@ -374,6 +380,7 @@
                     let inner = protectFormulas(e.content);
                     inner = marked.parse(inner);
                     inner = restoreNewFormulas(inner, savedLen);
+                    inner = restoreInner(inner); // 统一还原内部扩展块与代码
 
                     const fSaved = formulas.length;
                     let footerText = protectFormulas(e.footer);
@@ -386,6 +393,7 @@
                         footerText = footerText.replace(new RegExp('FORMULABLOCK' + i + 'END', 'g'), delim);
                         footerText = footerText.replace(new RegExp('FORMULAINLINE' + i + 'END', 'g'), delim);
                     }
+                    footerText = restoreCode(footerText);
                     const footer = e.footer
                         ? '<div class="yzoj-epigraph-attrib">' + footerText + '</div>'
                         : '';
@@ -400,6 +408,7 @@
                     let inner = protectFormulas(a.content);
                     inner = marked.parse(inner);
                     inner = restoreNewFormulas(inner, savedLen);
+                    inner = restoreInner(inner);
                     return '<div class="yzoj-align-' + a.align + '">' + inner + '</div>';
                 });
             }
@@ -424,11 +433,13 @@
                             title = title.replace(new RegExp('FORMULABLOCK' + i + 'END', 'g'), delim);
                             title = title.replace(new RegExp('FORMULAINLINE' + i + 'END', 'g'), delim);
                         }
+                        title = restoreCode(title);
 
                         const contentSavedLen = formulas.length;
                         let inner = protectFormulas(c.content);
                         inner = marked.parse(inner);
                         inner = restoreNewFormulas(inner, contentSavedLen);
+                        inner = restoreInner(inner); // 统一还原内部扩展块与代码
                         inner = inner.replace(/<p>\s*(CONTAINERBLOCK\d+END)\s*<\/p>/g, '$1');
 
                         const openAttr = c.open ? ' open' : '';
@@ -453,8 +464,21 @@
                     let inner = protectFormulas(tableMd);
                     inner = marked.parse(inner);
                     inner = restoreNewFormulas(inner, savedLen);
+                    inner = restoreInner(inner);
                     return '<div class="cute-table tuack">' + inner + '</div>';
                 });
+            }
+
+            // 统一还原内部块：公式 → 视频 → 引言 → 对齐 → cute-table → 折叠框 → 代码
+            function restoreInner(html) {
+                html = restoreFormulas(html);
+                html = restoreBilibili(html);
+                html = restoreEpigraphs(html);
+                html = restoreAligns(html);
+                html = restoreCuteTables(html);
+                html = restoreContainers(html);
+                html = restoreCode(html);
+                return html;
             }
 
             function convert() {
@@ -485,13 +509,7 @@
 
                 let html = marked.parse(text);
 
-                html = restoreFormulas(html);
-                html = restoreBilibili(html);
-                html = restoreEpigraphs(html);
-                html = restoreAligns(html);
-                html = restoreCuteTables(html);
-                html = restoreContainers(html);
-                html = restoreCode(html);
+                html = restoreInner(html);
 
                 // 内置折叠框样式，只要出现折叠框就自动附带样式
                 if (/<details class="yzoj-fold/.test(html)) {
