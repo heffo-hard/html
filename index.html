@@ -6,132 +6,48 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Markdown + LaTeX → HTML 片段生成器（YZOJ 扩展）</title>
     <style>
-        * {
-            box-sizing: border-box;
-        }
-
+        * { box-sizing: border-box; }
         body {
-            margin: 0;
-            padding: 0;
-            background: #fff;
-            color: #1e293b;
+            margin: 0; padding: 0; background: #fff; color: #1e293b;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
             line-height: 1.75;
         }
-
-        .wrap {
-            max-width: 920px;
-            margin: 0 auto;
-            padding: 28px 20px 40px;
-        }
-
-        h1.title {
-            font-size: 1.65rem;
-            font-weight: 700;
-            margin: 0 0 6px;
-        }
-
-        .subtitle {
-            font-size: 0.95rem;
-            color: #64748b;
-            margin: 0 0 24px;
-        }
-
-        .section {
-            margin-bottom: 28px;
-        }
-
+        .wrap { max-width: 920px; margin: 0 auto; padding: 28px 20px 40px; }
+        h1.title { font-size: 1.65rem; font-weight: 700; margin: 0 0 6px; }
+        .subtitle { font-size: 0.95rem; color: #64748b; margin: 0 0 24px; }
+        .section { margin-bottom: 28px; }
         .section-label {
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            font-size: 0.92rem;
-            font-weight: 600;
-            color: #334155;
-            margin-bottom: 8px;
+            display: flex; justify-content: space-between; align-items: baseline;
+            font-size: 0.92rem; font-weight: 600; color: #334155; margin-bottom: 8px;
         }
-
-        .section-label small {
-            font-weight: 400;
-            color: #94a3b8;
-            font-size: 0.8rem;
-        }
-
+        .section-label small { font-weight: 400; color: #94a3b8; font-size: 0.8rem; }
         textarea {
-            width: 100%;
-            min-height: 320px;
-            padding: 16px 18px;
-            border: 1px solid #dbe3ef;
-            border-radius: 8px;
-            background: #fafcff;
-            color: #1e293b;
-            font-family: "JetBrains Mono", Consolas, monospace;
-            font-size: 13.5px;
-            line-height: 1.65;
-            resize: vertical;
-            outline: none;
+            width: 100%; min-height: 320px; padding: 16px 18px;
+            border: 1px solid #dbe3ef; border-radius: 8px; background: #fafcff;
+            color: #1e293b; font-family: "JetBrains Mono", Consolas, monospace;
+            font-size: 13.5px; line-height: 1.65; resize: vertical; outline: none;
         }
-
-        textarea:focus {
-            border-color: #94a3b8;
-        }
-
+        textarea:focus { border-color: #94a3b8; }
         #output {
-            margin: 0;
-            padding: 18px 20px;
-            min-height: 240px;
-            max-height: 520px;
-            overflow: auto;
-            border: 1px solid #dbe3ef;
-            border-radius: 8px;
-            background: #fbfdff;
-            color: #1e293b;
+            margin: 0; padding: 18px 20px; min-height: 240px; max-height: 520px;
+            overflow: auto; border: 1px solid #dbe3ef; border-radius: 8px;
+            background: #fbfdff; color: #1e293b;
             font-family: "JetBrains Mono", Consolas, monospace;
-            font-size: 12.5px;
-            line-height: 1.6;
-            white-space: pre-wrap;
-            word-break: break-word;
+            font-size: 12.5px; line-height: 1.6;
+            white-space: pre-wrap; word-break: break-word;
         }
-
-        .toolbar {
-            display: flex;
-            gap: 10px;
-            margin-top: 14px;
-            flex-wrap: wrap;
-        }
-
+        .toolbar { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
         button {
-            padding: 8px 18px;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            background: #fff;
-            color: #334155;
-            font-size: 0.9rem;
-            cursor: pointer;
+            padding: 8px 18px; border: 1px solid #cbd5e1; border-radius: 6px;
+            background: #fff; color: #334155; font-size: 0.9rem; cursor: pointer;
         }
-
-        button:hover {
-            background: #f1f5f9;
-            border-color: #94a3b8;
-        }
-
-        button.primary {
-            background: #1e293b;
-            color: #fff;
-            border-color: #1e293b;
-        }
-
-        button.primary:hover {
-            background: #0f172a;
-        }
-
+        button:hover { background: #f1f5f9; border-color: #94a3b8; }
+        button.primary { background: #1e293b; color: #fff; border-color: #1e293b; }
+        button.primary:hover { background: #0f172a; }
         .tip {
-            margin-top: 20px;
-            font-size: 0.85rem;
-            color: #64748b;
-            border-top: 1px solid #e2e8f0;
-            padding-top: 14px;
+            margin-top: 20px; font-size: 0.85rem; color: #64748b;
+            border-top: 1px solid #e2e8f0; padding-top: 14px;
         }
     </style>
 </head>
@@ -158,6 +74,15 @@
             <div class="toolbar">
                 <button id="copy" class="primary">复制 HTML 片段</button>
                 <button id="download">下载为 .html</button>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.88rem;color:#475569;">
+                    <input type="checkbox" id="emitStyle"> 附带折叠框 CSS（首次）
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.88rem;color:#475569;">
+                    <input type="checkbox" id="breaks" checked> breaks（单换行转 &lt;br&gt;）
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.88rem;color:#475569;">
+                    <input type="checkbox" id="escapeHtml"> 转义原始 HTML（安全模式）
+                </label>
             </div>
         </div>
 
@@ -173,13 +98,42 @@
         (function () {
             const md = document.getElementById('md');
             const output = document.getElementById('output');
+            const emitStyleEl = document.getElementById('emitStyle');
+            const breaksEl = document.getElementById('breaks');
+            const escapeHtmlEl = document.getElementById('escapeHtml');
 
-            const formulas = [];
-            const containers = [];
-            const cuteTables = [];
-            const alignBlocks = [];
-            const epigraphs = [];
-            const bilibiliVideos = [];
+            // 每次 convert 重置
+            let formulas = [];
+            let containers = [];
+            let cuteTables = [];
+            let alignBlocks = [];
+            let epigraphs = [];
+            let bilibiliVideos = [];
+            let codeSpans = [];
+
+            const FOLD_STYLE = `<style>details.yzoj-fold{border:1px solid #d0d7de;border-radius:8px;margin:12px 0;overflow:hidden;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,0.04)}details.yzoj-fold summary.yzoj-fold-summary{cursor:pointer;font-weight:600;font-size:13px;background:#f6f8fa;color:#333;user-select:none;padding:8px 14px 8px 28px;position:relative;list-style:none}details.yzoj-fold summary.yzoj-fold-summary::-webkit-details-marker{display:none}details.yzoj-fold summary.yzoj-fold-summary:hover{background:#eef1f5}details.yzoj-fold summary.yzoj-fold-summary::before{content:"";position:absolute;left:12px;top:50%;width:6px;height:6px;border-right:1.5px solid #666;border-bottom:1.5px solid #666;transform:translateY(-50%) rotate(-45deg);transition:transform 0.2s ease}details.yzoj-fold[open] summary.yzoj-fold-summary::before{transform:translateY(-50%) rotate(45deg)}details.yzoj-fold .yzoj-fold-content{padding:10px 14px;font-size:14px;line-height:1.7}details.yzoj-fold .yzoj-fold-content>:first-child{margin-top:0}details.yzoj-fold .yzoj-fold-content>:last-child{margin-bottom:0}details.yzoj-fold-info{border-color:#0969da}details.yzoj-fold-info>summary.yzoj-fold-summary{color:#0969da;background:#f0f6ff}details.yzoj-fold-info>summary.yzoj-fold-summary::before{border-color:#0969da}details.yzoj-fold-info>.yzoj-fold-content{background:#f0f6ff}details.yzoj-fold-success{border-color:#2ea043}details.yzoj-fold-success>summary.yzoj-fold-summary{color:#2ea043;background:#f0faf3}details.yzoj-fold-success>summary.yzoj-fold-summary::before{border-color:#2ea043}details.yzoj-fold-success>.yzoj-fold-content{background:#f0faf3}details.yzoj-fold-warning{border-color:#d4920b}details.yzoj-fold-warning>summary.yzoj-fold-summary{color:#b47a08;background:#fef8ec}details.yzoj-fold-warning>summary.yzoj-fold-summary::before{border-color:#b47a08}details.yzoj-fold-warning>.yzoj-fold-content{background:#fef8ec}details.yzoj-fold-error{border-color:#cf222e}details.yzoj-fold-error>summary.yzoj-fold-summary{color:#cf222e;background:#fff0f0}details.yzoj-fold-error>summary.yzoj-fold-summary::before{border-color:#cf222e}details.yzoj-fold-error>.yzoj-fold-content{background:#fff0f0}</style>`;
+
+            // ---------- 0. 代码保护（先于公式） ----------
+            function protectCode(text) {
+                // fenced code
+                text = text.replace(/```[\s\S]*?```/g, function (m) {
+                    const idx = codeSpans.length;
+                    codeSpans.push(m);
+                    return 'CODESPAN' + idx + 'END';
+                });
+                // inline code
+                text = text.replace(/`[^`\n]*`/g, function (m) {
+                    const idx = codeSpans.length;
+                    codeSpans.push(m);
+                    return 'CODESPAN' + idx + 'END';
+                });
+                return text;
+            }
+            function restoreCode(html) {
+                return html.replace(/CODESPAN(\d+)END/g, function (m, idx) {
+                    return codeSpans[parseInt(idx, 10)] || '';
+                });
+            }
 
             // ---------- 1. Bilibili 视频：![](bilibili:xxx) ----------
             function protectBilibili(text) {
@@ -192,7 +146,7 @@
 
             // ---------- 2. 引言：:::epigraph[落款] ... ::: ----------
             function protectEpigraphs(text) {
-                const openRegex = /^(:{3,})epigraph(?:\[([^\]]*)\])?\s*$/gm;
+                const openRegex = /^\s*(:{3,})epigraph\s*(?:\[([^\]]*)\])?\s*$/gm;
                 let result = '';
                 let lastIndex = 0;
                 let match;
@@ -200,7 +154,7 @@
                     result += text.slice(lastIndex, match.index);
                     const colonCount = match[1].length;
                     const footer = match[2] || '';
-                    const closeRegex = new RegExp('^:{' + colonCount + ',}\\s*$', 'm');
+                    const closeRegex = new RegExp('^\\s*:{' + colonCount + ',}\\s*$', 'm');
                     const rest = text.slice(match.index + match[0].length);
                     const closeMatch = closeRegex.exec(rest);
                     if (closeMatch) {
@@ -221,7 +175,7 @@
 
             // ---------- 3. 居中/居右：:::align{center|right|left} ... ::: ----------
             function protectAligns(text) {
-                const openRegex = /^(:{3,})align\{(center|right|left)\}\s*$/gm;
+                const openRegex = /^\s*(:{3,})align\s*\{\s*(center|right|left)\s*\}\s*$/gm;
                 let result = '';
                 let lastIndex = 0;
                 let match;
@@ -229,7 +183,7 @@
                     result += text.slice(lastIndex, match.index);
                     const colonCount = match[1].length;
                     const align = match[2];
-                    const closeRegex = new RegExp('^:{' + colonCount + ',}\\s*$', 'm');
+                    const closeRegex = new RegExp('^\\s*:{' + colonCount + ',}\\s*$', 'm');
                     const rest = text.slice(match.index + match[0].length);
                     const closeMatch = closeRegex.exec(rest);
                     if (closeMatch) {
@@ -254,8 +208,8 @@
                 const out = [];
                 const stack = [];
 
-                const openRe = /^(:{3,})(info|success|warning|error)(?:\[([^\]]*)\])?(\{(?:open|close)\})?\s*$/;
-                const closeRe = /^(:{3,})\s*$/;
+                const openRe = /^\s*(:{3,})(info|success|warning|error)\s*(?:\[([^\]]*)\])?\s*(\{\s*(open|close)\s*\})?\s*$/;
+                const closeRe = /^\s*(:{3,})\s*$/;
 
                 for (let i = 0; i < lines.length; i++) {
                     const line = lines[i];
@@ -267,7 +221,7 @@
                             colonCount: openM[1].length,
                             type: openM[2],
                             title: openM[3] || '',
-                            open: openM[4] === '{open}',
+                            open: openM[5] === 'open',
                             contentLines: []
                         });
                         continue;
@@ -304,7 +258,7 @@
                     else out.push(line);
                 }
 
-                // 未闭合容器按原始文本回填，不丢内容
+                // 未闭合容器回填原始文本
                 while (stack.length > 0) {
                     const c = stack.pop();
                     const head = ':'.repeat(c.colonCount) + c.type +
@@ -320,7 +274,7 @@
 
             // ---------- 5. cute-table ----------
             function protectCuteTables(text) {
-                const regex = /^::cute-table\{tuack\}\s*$/gm;
+                const regex = /^\s*::cute-table\{tuack\}\s*$/gm;
                 let result = '';
                 let lastIndex = 0;
                 let match;
@@ -329,16 +283,16 @@
                     const start = match.index + match[0].length;
                     const rest = text.slice(start);
                     const lines = rest.split('\n');
-                    let endLine = 0;
+                    let endLine = -1;
                     for (let i = 0; i < lines.length; i++) {
-                        if (lines[i].trim() === '' && i > 0) break;
-                        if (lines[i].trim().startsWith('|') || lines[i].trim() === '') {
+                        const t = lines[i].trim();
+                        if (t.startsWith('|')) {
                             endLine = i;
                         } else {
                             break;
                         }
                     }
-                    const tableContent = lines.slice(0, endLine + 1).join('\n');
+                    const tableContent = endLine >= 0 ? lines.slice(0, endLine + 1).join('\n') : '';
                     const idx = cuteTables.length;
                     cuteTables.push(tableContent);
                     result += 'CUTETABLE' + idx + 'END';
@@ -378,6 +332,19 @@
                 return tex.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             }
 
+            // 将某个 inner 中新增的公式占位符还原
+            function restoreNewFormulas(inner, savedLen) {
+                for (let i = savedLen; i < formulas.length; i++) {
+                    const f = formulas[i];
+                    const delim = f.display
+                        ? '\\[' + escapeFormula(f.tex) + '\\]'
+                        : '\\(' + escapeFormula(f.tex) + '\\)';
+                    inner = inner.replace(new RegExp('FORMULABLOCK' + i + 'END', 'g'), delim);
+                    inner = inner.replace(new RegExp('FORMULAINLINE' + i + 'END', 'g'), delim);
+                }
+                return inner;
+            }
+
             function restoreFormulas(html) {
                 html = html.replace(/FORMULABLOCK(\d+)END/g, function (m, idx) {
                     return '\\[' + escapeFormula(formulas[parseInt(idx, 10)].tex) + '\\]';
@@ -399,10 +366,9 @@
                     if (qIndex !== -1) {
                         bvid = id.slice(0, qIndex);
                         const params = id.slice(qIndex + 1);
-                        const pageMatch = params.match(/page=(\d+)/);
-                        const tMatch = params.match(/t=(\d+)/);
-                        if (pageMatch) page = pageMatch[1];
-                        if (tMatch) t = tMatch[1];
+                        const sp = new URLSearchParams(params);
+                        page = sp.get('page') || '';
+                        t = sp.get('t') || '';
                     }
                     let src;
                     if (/^BV/i.test(bvid)) {
@@ -411,8 +377,8 @@
                         const aid = bvid.replace(/^av/i, '');
                         src = '//player.bilibili.com/player.html?aid=' + aid;
                     }
-                    if (page) src += '&page=' + page;
-                    if (t) src += '&t=' + t;
+                    if (page) src += '&page=' + encodeURIComponent(page);
+                    if (t) src += '&t=' + encodeURIComponent(t);
                     return '<iframe src="' + src + '" frameborder="0" allowfullscreen="true" style="width:100%;height:400px;"></iframe>';
                 });
             }
@@ -423,14 +389,21 @@
                     const savedLen = formulas.length;
                     let inner = protectFormulas(e.content);
                     inner = marked.parse(inner);
-                    for (let i = savedLen; i < formulas.length; i++) {
+                    inner = restoreNewFormulas(inner, savedLen);
+
+                    const fSaved = formulas.length;
+                    let footerText = protectFormulas(e.footer);
+                    footerText = escapeFormula(footerText);
+                    for (let i = fSaved; i < formulas.length; i++) {
                         const f = formulas[i];
-                        const delim = f.display ? '\\[' + escapeFormula(f.tex) + '\\]' : '\\(' + escapeFormula(f.tex) + '\\)';
-                        inner = inner.replace(new RegExp('FORMULABLOCK' + i + 'END', 'g'), delim);
-                        inner = inner.replace(new RegExp('FORMULAINLINE' + i + 'END', 'g'), delim);
+                        const delim = f.display
+                            ? '\\[' + escapeFormula(f.tex) + '\\]'
+                            : '\\(' + escapeFormula(f.tex) + '\\)';
+                        footerText = footerText.replace(new RegExp('FORMULABLOCK' + i + 'END', 'g'), delim);
+                        footerText = footerText.replace(new RegExp('FORMULAINLINE' + i + 'END', 'g'), delim);
                     }
                     const footer = e.footer
-                        ? '<div class="yzoj-epigraph-attrib">' + escapeFormula(e.footer) + '</div>'
+                        ? '<div class="yzoj-epigraph-attrib">' + footerText + '</div>'
                         : '';
                     return '<blockquote class="yzoj-epigraph">' + inner + '</blockquote>' + footer;
                 });
@@ -442,28 +415,22 @@
                     const savedLen = formulas.length;
                     let inner = protectFormulas(a.content);
                     inner = marked.parse(inner);
-                    for (let i = savedLen; i < formulas.length; i++) {
-                        const f = formulas[i];
-                        const delim = f.display ? '\\[' + escapeFormula(f.tex) + '\\]' : '\\(' + escapeFormula(f.tex) + '\\)';
-                        inner = inner.replace(new RegExp('FORMULABLOCK' + i + 'END', 'g'), delim);
-                        inner = inner.replace(new RegExp('FORMULAINLINE' + i + 'END', 'g'), delim);
-                    }
+                    inner = restoreNewFormulas(inner, savedLen);
                     return '<div class="yzoj-align-' + a.align + '">' + inner + '</div>';
                 });
             }
 
             function restoreContainers(html) {
-                // 去掉 marked 给占位符套上的 <p> 外壳
+                // 去掉 marked 给占位符套上的 <p> 外壳（顶层与递归都处理）
                 html = html.replace(/<p>\s*(CONTAINERBLOCK\d+END)\s*<\/p>/g, '$1');
 
-                // 递归展开，直到没有 CONTAINERBLOCK 占位符
                 let guard = 0;
                 while (/CONTAINERBLOCK\d+END/.test(html) && guard++ < 500) {
                     html = html.replace(/CONTAINERBLOCK(\d+)END/g, function (m, idx) {
                         const c = containers[parseInt(idx, 10)];
                         if (!c) return m;
 
-                        // 标题：保护公式 → 转义 → 还原公式
+                        // 标题
                         const titleSavedLen = formulas.length;
                         let title = protectFormulas(c.title);
                         title = escapeFormula(title);
@@ -476,18 +443,13 @@
                             title = title.replace(new RegExp('FORMULAINLINE' + i + 'END', 'g'), delim);
                         }
 
-                        // 内容：保护公式 → marked → 还原公式
+                        // 内容
                         const contentSavedLen = formulas.length;
                         let inner = protectFormulas(c.content);
                         inner = marked.parse(inner);
-                        for (let i = contentSavedLen; i < formulas.length; i++) {
-                            const f = formulas[i];
-                            const delim = f.display
-                                ? '\\[' + escapeFormula(f.tex) + '\\]'
-                                : '\\(' + escapeFormula(f.tex) + '\\)';
-                            inner = inner.replace(new RegExp('FORMULABLOCK' + i + 'END', 'g'), delim);
-                            inner = inner.replace(new RegExp('FORMULAINLINE' + i + 'END', 'g'), delim);
-                        }
+                        inner = restoreNewFormulas(inner, contentSavedLen);
+                        // 递归产生的内层占位符可能被 <p> 包住，再剥一次
+                        inner = inner.replace(/<p>\s*(CONTAINERBLOCK\d+END)\s*<\/p>/g, '$1');
 
                         const openAttr = c.open ? ' open' : '';
                         const titleHtml = c.title
@@ -510,27 +472,38 @@
                     const savedLen = formulas.length;
                     let inner = protectFormulas(tableMd);
                     inner = marked.parse(inner);
-                    for (let i = savedLen; i < formulas.length; i++) {
-                        const f = formulas[i];
-                        const delim = f.display ? '\\[' + escapeFormula(f.tex) + '\\]' : '\\(' + escapeFormula(f.tex) + '\\)';
-                        inner = inner.replace(new RegExp('FORMULABLOCK' + i + 'END', 'g'), delim);
-                        inner = inner.replace(new RegExp('FORMULAINLINE' + i + 'END', 'g'), delim);
-                    }
+                    inner = restoreNewFormulas(inner, savedLen);
                     return '<div class="cute-table tuack">' + inner + '</div>';
                 });
             }
 
-            marked.setOptions({ breaks: true, gfm: true });
-
             function convert() {
-                formulas.length = 0;
-                containers.length = 0;
-                cuteTables.length = 0;
-                alignBlocks.length = 0;
-                epigraphs.length = 0;
-                bilibiliVideos.length = 0;
+                formulas = [];
+                containers = [];
+                cuteTables = [];
+                alignBlocks = [];
+                epigraphs = [];
+                bilibiliVideos = [];
+                codeSpans = [];
+
+                marked.setOptions({
+                    breaks: breaksEl.checked,
+                    gfm: true
+                });
 
                 let text = md.value;
+
+                // 安全模式：转义原始 HTML（保留扩展语法行，不转义）
+                if (escapeHtmlEl.checked) {
+                    // 先保护扩展语法块，避免被转义破坏
+                    // 简单做法：只转义不在 ::: / ![]() 行中的 < >
+                    text = text.split('\n').map(function (line) {
+                        if (/^\s*:{3,}/.test(line) || /bilibili:/.test(line)) return line;
+                        return line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    }).join('\n');
+                }
+
+                text = protectCode(text);
                 text = protectBilibili(text);
                 text = protectEpigraphs(text);
                 text = protectAligns(text);
@@ -546,6 +519,11 @@
                 html = restoreAligns(html);
                 html = restoreCuteTables(html);
                 html = restoreContainers(html);
+                html = restoreCode(html);
+
+                if (emitStyleEl.checked && /<details class="yzoj-fold/.test(html)) {
+                    html = FOLD_STYLE + '\n' + html;
+                }
 
                 output.textContent = html.trim();
             }
@@ -554,6 +532,9 @@
             md.addEventListener('input', function () {
                 clearTimeout(timer);
                 timer = setTimeout(convert, 100);
+            });
+            [emitStyleEl, breaksEl, escapeHtmlEl].forEach(function (el) {
+                el.addEventListener('change', convert);
             });
 
             document.getElementById('copy').addEventListener('click', async function () {
@@ -572,7 +553,9 @@
             });
 
             document.getElementById('download').addEventListener('click', function () {
-                const blob = new Blob([output.textContent], { type: 'text/html;charset=utf-8' });
+                // 加 UTF-8 BOM，避免本地打开中文乱码
+                const bom = '\uFEFF';
+                const blob = new Blob([bom + output.textContent], { type: 'text/html;charset=utf-8' });
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob);
                 a.download = 'markdown-fragment.html';
