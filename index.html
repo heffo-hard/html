@@ -37,7 +37,7 @@
             font-size: 12.5px; line-height: 1.6;
             white-space: pre-wrap; word-break: break-word;
         }
-        .toolbar { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+        .toolbar { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
         button {
             padding: 8px 18px; border: 1px solid #cbd5e1; border-radius: 6px;
             background: #fff; color: #334155; font-size: 0.9rem; cursor: pointer;
@@ -45,6 +45,10 @@
         button:hover { background: #f1f5f9; border-color: #94a3b8; }
         button.primary { background: #1e293b; color: #fff; border-color: #1e293b; }
         button.primary:hover { background: #0f172a; }
+        .opt {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 0.88rem; color: #475569; cursor: pointer;
+        }
         .tip {
             margin-top: 20px; font-size: 0.85rem; color: #64748b;
             border-top: 1px solid #e2e8f0; padding-top: 14px;
@@ -74,15 +78,9 @@
             <div class="toolbar">
                 <button id="copy" class="primary">复制 HTML 片段</button>
                 <button id="download">下载为 .html</button>
-                <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.88rem;color:#475569;">
-                    <input type="checkbox" id="emitStyle"> 附带折叠框 CSS（首次）
-                </label>
-                <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.88rem;color:#475569;">
-                    <input type="checkbox" id="breaks" checked> breaks（单换行转 &lt;br&gt;）
-                </label>
-                <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.88rem;color:#475569;">
-                    <input type="checkbox" id="escapeHtml"> 转义原始 HTML（安全模式）
-                </label>
+                <label class="opt"><input type="checkbox" id="emitStyle" checked> 附带折叠框 CSS（首次）</label>
+                <label class="opt"><input type="checkbox" id="breaks" checked> breaks（单换行转 &lt;br&gt;）</label>
+                <label class="opt"><input type="checkbox" id="escapeHtml"> 转义原始 HTML（安全模式）</label>
             </div>
         </div>
 
@@ -90,6 +88,7 @@
             折叠框输出 <code>&lt;details class="yzoj-fold yzoj-fold-*"&gt;</code>，支持任意层嵌套（如 <code>:::::warning[父]</code> 套
             <code>::::success[子]</code> 套 <code>:::info[孙]</code>）；居中/居右输出 <code>&lt;div class="yzoj-align-*"&gt;</code>，引言输出
             <code>&lt;blockquote class="yzoj-epigraph"&gt;</code>，Bilibili 视频输出 <code>&lt;iframe&gt;</code>。
+            默认已勾选「附带折叠框 CSS」和「breaks」，讨论区/题解区可直接粘贴。
         </div>
     </div>
 
@@ -102,7 +101,6 @@
             const breaksEl = document.getElementById('breaks');
             const escapeHtmlEl = document.getElementById('escapeHtml');
 
-            // 每次 convert 重置
             let formulas = [];
             let containers = [];
             let cuteTables = [];
@@ -115,13 +113,11 @@
 
             // ---------- 0. 代码保护（先于公式） ----------
             function protectCode(text) {
-                // fenced code
                 text = text.replace(/```[\s\S]*?```/g, function (m) {
                     const idx = codeSpans.length;
                     codeSpans.push(m);
                     return 'CODESPAN' + idx + 'END';
                 });
-                // inline code
                 text = text.replace(/`[^`\n]*`/g, function (m) {
                     const idx = codeSpans.length;
                     codeSpans.push(m);
@@ -258,7 +254,6 @@
                     else out.push(line);
                 }
 
-                // 未闭合容器回填原始文本
                 while (stack.length > 0) {
                     const c = stack.pop();
                     const head = ':'.repeat(c.colonCount) + c.type +
@@ -332,7 +327,6 @@
                 return tex.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             }
 
-            // 将某个 inner 中新增的公式占位符还原
             function restoreNewFormulas(inner, savedLen) {
                 for (let i = savedLen; i < formulas.length; i++) {
                     const f = formulas[i];
@@ -421,7 +415,6 @@
             }
 
             function restoreContainers(html) {
-                // 去掉 marked 给占位符套上的 <p> 外壳（顶层与递归都处理）
                 html = html.replace(/<p>\s*(CONTAINERBLOCK\d+END)\s*<\/p>/g, '$1');
 
                 let guard = 0;
@@ -430,7 +423,6 @@
                         const c = containers[parseInt(idx, 10)];
                         if (!c) return m;
 
-                        // 标题
                         const titleSavedLen = formulas.length;
                         let title = protectFormulas(c.title);
                         title = escapeFormula(title);
@@ -443,12 +435,10 @@
                             title = title.replace(new RegExp('FORMULAINLINE' + i + 'END', 'g'), delim);
                         }
 
-                        // 内容
                         const contentSavedLen = formulas.length;
                         let inner = protectFormulas(c.content);
                         inner = marked.parse(inner);
                         inner = restoreNewFormulas(inner, contentSavedLen);
-                        // 递归产生的内层占位符可能被 <p> 包住，再剥一次
                         inner = inner.replace(/<p>\s*(CONTAINERBLOCK\d+END)\s*<\/p>/g, '$1');
 
                         const openAttr = c.open ? ' open' : '';
@@ -493,10 +483,7 @@
 
                 let text = md.value;
 
-                // 安全模式：转义原始 HTML（保留扩展语法行，不转义）
                 if (escapeHtmlEl.checked) {
-                    // 先保护扩展语法块，避免被转义破坏
-                    // 简单做法：只转义不在 ::: / ![]() 行中的 < >
                     text = text.split('\n').map(function (line) {
                         if (/^\s*:{3,}/.test(line) || /bilibili:/.test(line)) return line;
                         return line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -553,7 +540,6 @@
             });
 
             document.getElementById('download').addEventListener('click', function () {
-                // 加 UTF-8 BOM，避免本地打开中文乱码
                 const bom = '\uFEFF';
                 const blob = new Blob([bom + output.textContent], { type: 'text/html;charset=utf-8' });
                 const a = document.createElement('a');
