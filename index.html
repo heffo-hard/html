@@ -45,10 +45,6 @@
         button:hover { background: #f1f5f9; border-color: #94a3b8; }
         button.primary { background: #1e293b; color: #fff; border-color: #1e293b; }
         button.primary:hover { background: #0f172a; }
-        .opt {
-            display: inline-flex; align-items: center; gap: 6px;
-            font-size: 0.88rem; color: #475569; cursor: pointer;
-        }
         .tip {
             margin-top: 20px; font-size: 0.85rem; color: #64748b;
             border-top: 1px solid #e2e8f0; padding-top: 14px;
@@ -78,9 +74,6 @@
             <div class="toolbar">
                 <button id="copy" class="primary">复制 HTML 片段</button>
                 <button id="download">下载为 .html</button>
-                <label class="opt"><input type="checkbox" id="emitStyle" checked> 附带折叠框 CSS（首次）</label>
-                <label class="opt"><input type="checkbox" id="breaks" checked> breaks（单换行转 &lt;br&gt;）</label>
-                <label class="opt"><input type="checkbox" id="escapeHtml"> 转义原始 HTML（安全模式）</label>
             </div>
         </div>
 
@@ -88,7 +81,7 @@
             折叠框输出 <code>&lt;details class="yzoj-fold yzoj-fold-*"&gt;</code>，支持任意层嵌套（如 <code>:::::warning[父]</code> 套
             <code>::::success[子]</code> 套 <code>:::info[孙]</code>）；居中/居右输出 <code>&lt;div class="yzoj-align-*"&gt;</code>，引言输出
             <code>&lt;blockquote class="yzoj-epigraph"&gt;</code>，Bilibili 视频输出 <code>&lt;iframe&gt;</code>。
-            默认已勾选「附带折叠框 CSS」和「breaks」，讨论区/题解区可直接粘贴。
+            已内置折叠框 CSS 和 breaks 选项，讨论区/题解区可直接粘贴。
         </div>
     </div>
 
@@ -97,9 +90,6 @@
         (function () {
             const md = document.getElementById('md');
             const output = document.getElementById('output');
-            const emitStyleEl = document.getElementById('emitStyle');
-            const breaksEl = document.getElementById('breaks');
-            const escapeHtmlEl = document.getElementById('escapeHtml');
 
             let formulas = [];
             let containers = [];
@@ -476,20 +466,15 @@
                 bilibiliVideos = [];
                 codeSpans = [];
 
+                // 内置 breaks 为 true，无界面选项
                 marked.setOptions({
-                    breaks: breaksEl.checked,
+                    breaks: true,
                     gfm: true
                 });
 
                 let text = md.value;
 
-                if (escapeHtmlEl.checked) {
-                    text = text.split('\n').map(function (line) {
-                        if (/^\s*:{3,}/.test(line) || /bilibili:/.test(line)) return line;
-                        return line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-                    }).join('\n');
-                }
-
+                // 不再提供转义原始 HTML 的选项，保持原始内容
                 text = protectCode(text);
                 text = protectBilibili(text);
                 text = protectEpigraphs(text);
@@ -508,7 +493,8 @@
                 html = restoreContainers(html);
                 html = restoreCode(html);
 
-                if (emitStyleEl.checked && /<details class="yzoj-fold/.test(html)) {
+                // 内置折叠框样式，只要出现折叠框就自动附带样式
+                if (/<details class="yzoj-fold/.test(html)) {
                     html = FOLD_STYLE + '\n' + html;
                 }
 
@@ -520,9 +506,9 @@
                 clearTimeout(timer);
                 timer = setTimeout(convert, 100);
             });
-            [emitStyleEl, breaksEl, escapeHtmlEl].forEach(function (el) {
-                el.addEventListener('change', convert);
-            });
+
+            // 初始化时立即转换一次
+            convert();
 
             document.getElementById('copy').addEventListener('click', async function () {
                 try {
