@@ -6,48 +6,133 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Markdown + LaTeX → HTML 片段生成器（YZOJ 扩展）</title>
     <style>
-        * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+        }
+
         body {
-            margin: 0; padding: 0; background: #fff; color: #1e293b;
+            margin: 0;
+            padding: 0;
+            background: #fff;
+            color: #1e293b;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
             line-height: 1.75;
         }
-        .wrap { max-width: 920px; margin: 0 auto; padding: 28px 20px 40px; }
-        h1.title { font-size: 1.65rem; font-weight: 700; margin: 0 0 6px; }
-        .subtitle { font-size: 0.95rem; color: #64748b; margin: 0 0 24px; }
-        .section { margin-bottom: 28px; }
+
+        .wrap {
+            max-width: 920px;
+            margin: 0 auto;
+            padding: 28px 20px 40px;
+        }
+
+        h1.title {
+            font-size: 1.65rem;
+            font-weight: 700;
+            margin: 0 0 6px;
+        }
+
+        .subtitle {
+            font-size: 0.95rem;
+            color: #64748b;
+            margin: 0 0 24px;
+        }
+
+        .section {
+            margin-bottom: 28px;
+        }
+
         .section-label {
-            display: flex; justify-content: space-between; align-items: baseline;
-            font-size: 0.92rem; font-weight: 600; color: #334155; margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 8px;
         }
-        .section-label small { font-weight: 400; color: #94a3b8; font-size: 0.8rem; }
+
+        .section-label small {
+            font-weight: 400;
+            color: #94a3b8;
+            font-size: 0.8rem;
+        }
+
         textarea {
-            width: 100%; min-height: 320px; padding: 16px 18px;
-            border: 1px solid #dbe3ef; border-radius: 8px; background: #fafcff;
-            color: #1e293b; font-family: "JetBrains Mono", Consolas, monospace;
-            font-size: 13.5px; line-height: 1.65; resize: vertical; outline: none;
-        }
-        textarea:focus { border-color: #94a3b8; }
-        #output {
-            margin: 0; padding: 18px 20px; min-height: 240px; max-height: 520px;
-            overflow: auto; border: 1px solid #dbe3ef; border-radius: 8px;
-            background: #fbfdff; color: #1e293b;
+            width: 100%;
+            min-height: 320px;
+            padding: 16px 18px;
+            border: 1px solid #dbe3ef;
+            border-radius: 8px;
+            background: #fafcff;
+            color: #1e293b;
             font-family: "JetBrains Mono", Consolas, monospace;
-            font-size: 12.5px; line-height: 1.6;
-            white-space: pre-wrap; word-break: break-word;
+            font-size: 13.5px;
+            line-height: 1.65;
+            resize: vertical;
+            outline: none;
         }
-        .toolbar { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+
+        textarea:focus {
+            border-color: #94a3b8;
+        }
+
+        #output {
+            margin: 0;
+            padding: 18px 20px;
+            min-height: 240px;
+            max-height: 520px;
+            overflow: auto;
+            border: 1px solid #dbe3ef;
+            border-radius: 8px;
+            background: #fbfdff;
+            color: #1e293b;
+            font-family: "JetBrains Mono", Consolas, monospace;
+            font-size: 12.5px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
         button {
-            padding: 8px 18px; border: 1px solid #cbd5e1; border-radius: 6px;
-            background: #fff; color: #334155; font-size: 0.9rem; cursor: pointer;
+            padding: 8px 18px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            background: #fff;
+            color: #334155;
+            font-size: 0.9rem;
+            cursor: pointer;
         }
-        button:hover { background: #f1f5f9; border-color: #94a3b8; }
-        button.primary { background: #1e293b; color: #fff; border-color: #1e293b; }
-        button.primary:hover { background: #0f172a; }
+
+        button:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+
+        button.primary {
+            background: #1e293b;
+            color: #fff;
+            border-color: #1e293b;
+        }
+
+        button.primary:hover {
+            background: #0f172a;
+        }
+
         .tip {
-            margin-top: 20px; font-size: 0.85rem; color: #64748b;
-            border-top: 1px solid #e2e8f0; padding-top: 14px;
+            margin-top: 20px;
+            font-size: 0.85rem;
+            color: #64748b;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 14px;
         }
     </style>
 </head>
@@ -79,7 +164,8 @@
 
         <div class="tip">
             折叠框输出 <code>&lt;details class="yzoj-fold yzoj-fold-*"&gt;</code>，支持任意层嵌套（如 <code>:::::warning[父]</code> 套
-            <code>::::success[子]</code> 套 <code>:::info[孙]</code>）；居中/居右输出 <code>&lt;div class="yzoj-align-*"&gt;</code>，引言输出
+            <code>::::success[子]</code> 套 <code>:::info[孙]</code>）；居中/居右输出
+            <code>&lt;div class="yzoj-align-*"&gt;</code>，引言输出
             <code>&lt;blockquote class="yzoj-epigraph"&gt;</code>，Bilibili 视频输出 <code>&lt;iframe&gt;</code>。
             已内置折叠框 CSS 和 breaks 选项，讨论区/题解区可直接粘贴。
         </div>
@@ -101,7 +187,7 @@
 
             const FOLD_STYLE = `<style>details.yzoj-fold{border:1px solid #d0d7de;border-radius:8px;margin:12px 0;overflow:hidden;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,0.04)}details.yzoj-fold summary.yzoj-fold-summary{cursor:pointer;font-weight:600;font-size:13px;background:#f6f8fa;color:#333;user-select:none;padding:8px 14px 8px 28px;position:relative;list-style:none}details.yzoj-fold summary.yzoj-fold-summary::-webkit-details-marker{display:none}details.yzoj-fold summary.yzoj-fold-summary:hover{background:#eef1f5}details.yzoj-fold summary.yzoj-fold-summary::before{content:"";position:absolute;left:12px;top:50%;width:6px;height:6px;border-right:1.5px solid #666;border-bottom:1.5px solid #666;transform:translateY(-50%) rotate(-45deg);transition:transform 0.2s ease}details.yzoj-fold[open] summary.yzoj-fold-summary::before{transform:translateY(-50%) rotate(45deg)}details.yzoj-fold .yzoj-fold-content{padding:10px 14px;font-size:14px;line-height:1.7}details.yzoj-fold .yzoj-fold-content>:first-child{margin-top:0}details.yzoj-fold .yzoj-fold-content>:last-child{margin-bottom:0}details.yzoj-fold-info{border-color:#0969da}details.yzoj-fold-info>summary.yzoj-fold-summary{color:#0969da;background:#f0f6ff}details.yzoj-fold-info>summary.yzoj-fold-summary::before{border-color:#0969da}details.yzoj-fold-info>.yzoj-fold-content{background:#f0f6ff}details.yzoj-fold-success{border-color:#2ea043}details.yzoj-fold-success>summary.yzoj-fold-summary{color:#2ea043;background:#f0faf3}details.yzoj-fold-success>summary.yzoj-fold-summary::before{border-color:#2ea043}details.yzoj-fold-success>.yzoj-fold-content{background:#f0faf3}details.yzoj-fold-warning{border-color:#d4920b}details.yzoj-fold-warning>summary.yzoj-fold-summary{color:#b47a08;background:#fef8ec}details.yzoj-fold-warning>summary.yzoj-fold-summary::before{border-color:#b47a08}details.yzoj-fold-warning>.yzoj-fold-content{background:#fef8ec}details.yzoj-fold-error{border-color:#cf222e}details.yzoj-fold-error>summary.yzoj-fold-summary{color:#cf222e;background:#fff0f0}details.yzoj-fold-error>summary.yzoj-fold-summary::before{border-color:#cf222e}details.yzoj-fold-error>.yzoj-fold-content{background:#fff0f0}</style>`;
 
-            // ---------- 0. 代码保护（先于公式） ----------
+            // ---------- 0. 代码保护（必须在折叠框/引言/对齐块提取之后执行） ----------
             function protectCode(text) {
                 text = text.replace(/```[\s\S]*?```/g, function (m) {
                     const idx = codeSpans.length;
@@ -380,7 +466,7 @@
                     let inner = protectFormulas(e.content);
                     inner = marked.parse(inner);
                     inner = restoreNewFormulas(inner, savedLen);
-                    inner = restoreInner(inner); // 统一还原内部扩展块与代码
+                    inner = restoreInner(inner);
 
                     const fSaved = formulas.length;
                     let footerText = protectFormulas(e.footer);
@@ -439,7 +525,7 @@
                         let inner = protectFormulas(c.content);
                         inner = marked.parse(inner);
                         inner = restoreNewFormulas(inner, contentSavedLen);
-                        inner = restoreInner(inner); // 统一还原内部扩展块与代码
+                        inner = restoreInner(inner);
                         inner = inner.replace(/<p>\s*(CONTAINERBLOCK\d+END)\s*<\/p>/g, '$1');
 
                         const openAttr = c.open ? ' open' : '';
@@ -469,9 +555,10 @@
                 });
             }
 
-            // 统一还原内部块：公式 → 视频 → 引言 → 对齐 → cute-table → 折叠框 → 代码
+            // 统一还原内部块：公式 → 代码 → 视频 → 引言 → 对齐 → cute-table → 折叠框
             function restoreInner(html) {
                 html = restoreFormulas(html);
+                html = restoreCode(html);
                 html = restoreBilibili(html);
                 html = restoreEpigraphs(html);
                 html = restoreAligns(html);
@@ -498,13 +585,13 @@
 
                 let text = md.value;
 
-                // 不再提供转义原始 HTML 的选项，保持原始内容
-                text = protectCode(text);
+                // 关键修复：先提取块级语法（此时代码块反引号仍在），再保护代码
                 text = protectBilibili(text);
                 text = protectEpigraphs(text);
                 text = protectAligns(text);
                 text = protectContainers(text);
                 text = protectCuteTables(text);
+                text = protectCode(text);
                 text = protectFormulas(text);
 
                 let html = marked.parse(text);
